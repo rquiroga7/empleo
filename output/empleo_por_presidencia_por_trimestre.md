@@ -1,0 +1,24 @@
+## Empleo creado por presidencia, promedio por trimestre (miles de puestos)
+
+Promedio por trimestre = (nivel del ultimo trimestre del mandato - nivel del trimestre base) / trimestres del mandato.
+Se compara el mismo trimestre en ambos extremos (Q4 vs Q4) para no mezclar estacionalidad.
+Como el mandato de Milei (2023-2026) no termino, el total acumulado no es comparable: se compara el promedio por trimestre.
+Para Milei se usan 2024Q1-2025Q4 (8 trimestres completos; 2026 es 1T provisorio).
+
+<table>
+<thead>
+<tr style="background-color:#dce9f5"><th style="color:#000;padding:6px 12px;text-align:left">Presidencia</th><th style="color:#000;padding:6px 12px;text-align:center">Trimestres</th><th style="color:#000;padding:6px 12px;text-align:left">Fuente del calculo</th><th style="color:#000;padding:6px 12px;text-align:right">Formales por trimestre</th><th style="color:#000;padding:6px 12px;text-align:right">No formales por trimestre</th><th style="color:#000;padding:6px 12px;text-align:right">Empleo Total por trimestre</th></tr>
+</thead>
+<tbody>
+<tr style="background-color:#ffffff"><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8">Nestor Kirchner (2003-2007)</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:center">20</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8">CGI base 1993</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right">+126</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right">+65</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right;font-weight:bold">+190</td></tr>
+<tr style="background-color:#f5f6f7"><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8">Cristina F. de Kirchner (2007-2015)</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:center">32</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8">EPH urbano (estimacion)</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right">+25</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right">+3</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right;font-weight:bold">+27</td></tr>
+<tr style="background-color:#ffffff"><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8">Mauricio Macri (2015-2019)</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:center">16</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8">CGI base 2004</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right">+3</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right">+95</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right;font-weight:bold">+97</td></tr>
+<tr style="background-color:#f5f6f7"><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8">Alberto Fernandez (2019-2023)</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:center">16</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8">CGI base 2004</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right">+40</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right">+71</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right;font-weight:bold">+111</td></tr>
+<tr style="background-color:#ffffff"><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8">Javier Milei (2023-2026)</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:center">8</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8">CGI base 2004</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right">-35</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right">+47</td><td style="color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right;font-weight:bold">+12</td></tr>
+</tbody>
+</table>
+
+Advertencia de cobertura: Kirchner, Macri, Fernandez y Milei se calculan con la CGI (economia entera).
+CFK se calcula con EPH urbano (estimacion propia); sus niveles no son comparables con los de la CGI.
+Kirchner y CFK: datos anuales; el promedio por trimestre es una aproximacion (creacion total / 4 por anio).
+Macri: el trimestre base es 2016Q1 (la serie trimestral de la CGI arranca ahi; 2015Q4 no esta publicado).

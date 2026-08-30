@@ -89,7 +89,7 @@ def parse_cgi_historica() -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # 2) CGI base 2004 (trimestral 2016Q1-2026Q1)
 # ---------------------------------------------------------------------------
-def parse_cgi_reciente() -> pd.DataFrame:
+def _read_cgi_trimestral() -> pd.DataFrame:
     f = download("serie_cgi_07_26.xls")
     sheets = {"AR": "Puestos AR", "ANR": "Puestos ANR", "NA": "Puestos NA",
               "total": "Puestos"}
@@ -116,7 +116,11 @@ def parse_cgi_reciente() -> pd.DataFrame:
     piv = pd.DataFrame(recs).pivot(index=["anio", "trimestre"], columns="var",
                                    values="value").reset_index()
     piv.columns.name = None
-    piv = piv.sort_values(["anio", "trimestre"]).reset_index(drop=True)
+    return piv.sort_values(["anio", "trimestre"]).reset_index(drop=True)
+
+
+def parse_cgi_reciente() -> pd.DataFrame:
+    piv = _read_cgi_trimestral()
     piv["anual"] = piv["anio"]
     annual = piv.groupby("anio")[["AR", "ANR", "NA", "total"]].mean().reset_index()
     annual = annual.rename(columns={"anio": "anio"})
@@ -261,6 +265,144 @@ def main():
     pres = pd.DataFrame(pres_rows)
     pres.to_csv(OUT / "empleo_por_presidencia.csv", index=False, sep=";",
                 encoding="utf-8-sig")
+
+    # ---------------- Tabla por presidencia, desglose anual ----------------
+    # Creados anuales = nivel(t) - nivel(t-1), siempre dentro de la fuente del
+    # mandato (misma regla de base que la tabla por presidencia).
+    year_rows = []
+    for name, base, fin, fuente in PRES_BASE:
+        for y in range(base + 1, fin + 1):
+            prev = serie[serie.anio == y - 1].iloc[0]
+            cur = serie[serie.anio == y].iloc[0]
+            year_rows.append({
+                "Presidencia": name,
+                "Anio": y,
+                "Fuente del calculo": fuente,
+                "Creados formales (miles)": cur["AR"] - prev["AR"],
+                "Creados no formales (miles)": cur["no_formal"] - prev["no_formal"],
+                "Creados totales (miles)": cur["total"] - prev["total"],
+            })
+    year = pd.DataFrame(year_rows)
+    year.to_csv(OUT / "empleo_creado_anual_por_presidencia.csv", index=False,
+                sep=";", encoding="utf-8-sig")
+
+    md_year = [
+        "## Empleo creado por anio dentro de cada presidencia (miles de puestos)",
+        "",
+        "Creados anuales = nivel(t) - nivel(t-1), siempre dentro de la misma fuente del mandato.",
+        "La suma de los anios de cada presidencia coincide con la tabla 'Empleo creado por presidencia'.",
+        "Para Milei (mandato en curso) se usan 2024-2025 (2026 es 1T provisorio).",
+        "",
+        "| Presidencia | Anio | Fuente del calculo | Creados formales | Creados no formales | Creados totales |",
+        "|---|---|---|---|---|---|",
+    ]
+    for _, r in year.iterrows():
+        md_year.append(
+            f"| {r['Presidencia']} | {int(r['Anio'])} | {r['Fuente del calculo']} "
+            f"| {fmt_thousands(r['Creados formales (miles)'])} "
+            f"| {fmt_thousands(r['Creados no formales (miles)'])} "
+            f"| {fmt_thousands(r['Creados totales (miles)'])} |")
+    for name, base, fin, fuente in PRES_BASE:
+        sub = year[year.Presidencia == name]
+        md_year.append(
+            f"| **{name} (subtotal)** | {base + 1}-{fin} | {fuente} "
+            f"| **{fmt_thousands(sub['Creados formales (miles)'].sum())}** "
+            f"| **{fmt_thousands(sub['Creados no formales (miles)'].sum())}** "
+            f"| **{fmt_thousands(sub['Creados totales (miles)'].sum())}** |")
+    md_year += [
+        "",
+        "Advertencia de cobertura: Kirchner, Macri, Fernandez y Milei se calculan con la CGI (economia entera).",
+        "CFK se calcula con EPH urbano (estimacion propia); sus niveles no son comparables con los de la CGI.",
+    ]
+    (OUT / "empleo_creado_anual_por_presidencia.md").write_text(
+        "\n".join(md_year), encoding="utf-8")
+
+    # ---------------- Tabla por presidencia, promedio por trimestre ----------------
+    # Promedio por trimestre = (nivel ultimo trimestre del mandato - nivel del
+    # trimestre base) / cantidad de trimestres del mandato. Se compara el mismo
+    # trimestre en ambos extremos (Q4 vs Q4) para no mezclar estacionalidad.
+    # Como el mandato de Milei no termino, el total acumulado no es comparable;
+    # el promedio por trimestre si lo es.
+    PERIODOS_TRIM = [
+        ("Nestor Kirchner (2003-2007)", "2003-2007", "CGI base 1993", None, None, 2002, 2007, 20),
+        ("Cristina F. de Kirchner (2007-2015)", "2008-2015", "EPH urbano (estimacion)", None, None, 2008, 2015, 32),
+        ("Mauricio Macri (2015-2019)", "2016-2019", "CGI base 2004", (2016, 1), (2019, 4), None, None, 16),
+        ("Alberto Fernandez (2019-2023)", "2019-2023", "CGI base 2004", (2019, 4), (2023, 4), None, None, 16),
+        ("Javier Milei (2023-2026)", "2023-2025", "CGI base 2004", (2023, 4), (2025, 4), None, None, 8),
+    ]
+    piv = _read_cgi_trimestral()
+    qmap = {(int(r.anio), int(r.trimestre)): r for r in piv.itertuples()}
+
+    trim_rows = []
+    for name, label, fuente, base_q, fin_q, base_anio, fin_anio, n in PERIODOS_TRIM:
+        if base_q is None:
+            b = serie[serie.anio == base_anio].iloc[0]
+            f = serie[serie.anio == fin_anio].iloc[0]
+            b_ar, b_nf, b_tot = b["AR"], b["no_formal"], b["total"]
+            f_ar, f_nf, f_tot = f["AR"], f["no_formal"], f["total"]
+        else:
+            b, f = qmap[base_q], qmap[fin_q]
+            b_ar, b_nf = b.AR, b.ANR + b.NA
+            f_ar, f_nf = f.AR, f.ANR + f.NA
+            b_tot, f_tot = b.total, f.total
+        trim_rows.append({
+            "Presidencia": name,
+            "Anios": label,
+            "Trimestres": n,
+            "Fuente del calculo": fuente,
+            "Formales por trimestre (miles)": (f_ar - b_ar) / n,
+            "No formales por trimestre (miles)": (f_nf - b_nf) / n,
+            "Totales por trimestre (miles)": (f_tot - b_tot) / n,
+        })
+    trim = pd.DataFrame(trim_rows)
+    trim.to_csv(OUT / "empleo_por_presidencia_por_trimestre.csv", index=False,
+                sep=";", encoding="utf-8-sig")
+
+    headers = ["Presidencia", "Trimestres", "Fuente del calculo",
+               "Formales por trimestre", "No formales por trimestre",
+               "Empleo Total por trimestre"]
+    header_align = ["left", "center", "left", "right", "right", "right"]
+    rows_html = []
+    for i, (_, r) in enumerate(trim.iterrows()):
+        bg = "#f5f6f7" if i % 2 else "#ffffff"
+        rows_html.append(
+            f'<tr style="background-color:{bg}">'
+            f"<td style=\"color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8\">{r['Presidencia']}</td>"
+            f"<td style=\"color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:center\">{int(r['Trimestres'])}</td>"
+            f"<td style=\"color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8\">{r['Fuente del calculo']}</td>"
+            f"<td style=\"color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right\">{r['Formales por trimestre (miles)']:+,.0f}</td>"
+            f"<td style=\"color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right\">{r['No formales por trimestre (miles)']:+,.0f}</td>"
+            f"<td style=\"color:#000;padding:4px 12px;border-bottom:1px solid #e3e6e8;text-align:right;font-weight:bold\">{r['Totales por trimestre (miles)']:+,.0f}</td>"
+            "</tr>")
+    md_trim = [
+        "## Empleo creado por presidencia, promedio por trimestre (miles de puestos)",
+        "",
+        "Promedio por trimestre = (nivel del ultimo trimestre del mandato - nivel del trimestre base) / trimestres del mandato.",
+        "Se compara el mismo trimestre en ambos extremos (Q4 vs Q4) para no mezclar estacionalidad.",
+        "Como el mandato de Milei (2023-2026) no termino, el total acumulado no es comparable: se compara el promedio por trimestre.",
+        "Para Milei se usan 2024Q1-2025Q4 (8 trimestres completos; 2026 es 1T provisorio).",
+        "",
+        "<table>",
+        "<thead>",
+        '<tr style="background-color:#dce9f5">' +
+        "".join(f'<th style="color:#000;padding:6px 12px;text-align:{a}">{h}</th>'
+                for h, a in zip(headers, header_align)) +
+        "</tr>",
+        "</thead>",
+        "<tbody>",
+    ]
+    md_trim += rows_html
+    md_trim += [
+        "</tbody>",
+        "</table>",
+        "",
+        "Advertencia de cobertura: Kirchner, Macri, Fernandez y Milei se calculan con la CGI (economia entera).",
+        "CFK se calcula con EPH urbano (estimacion propia); sus niveles no son comparables con los de la CGI.",
+        "Kirchner y CFK: datos anuales; el promedio por trimestre es una aproximacion (creacion total / 4 por anio).",
+        "Macri: el trimestre base es 2016Q1 (la serie trimestral de la CGI arranca ahi; 2015Q4 no esta publicado).",
+    ]
+    (OUT / "empleo_por_presidencia_por_trimestre.md").write_text(
+        "\n".join(md_trim), encoding="utf-8")
 
     md_pres = [
         "## Empleo creado por presidencia (miles de puestos)",
